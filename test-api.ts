@@ -4,13 +4,13 @@ async function run() {
   try {
     const http = axios.create({ baseURL: "http://localhost:3000" });
     
-    // 1. Login to get token
-    // Using bootstrap admin
-    const loginRes = await http.post("/auth/login", {
-      email: "admin@workclass.com",
+    const randomEmail = `test_${Date.now()}@example.com`;
+    console.log("Signing up...");
+    const signupRes = await http.post("/auth/signup", {
+      email: randomEmail,
       password: "password123",
     });
-    const token = loginRes.data.accessToken;
+    const token = signupRes.data.accessToken;
     console.log("Logged in!");
 
     // 2. Call create-order
