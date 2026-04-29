@@ -2,7 +2,7 @@ import axios from "axios";
 import { clearAccessToken, getAccessToken } from "./storage";
 
 export const http = axios.create({
-  baseURL: "http://localhost:3000",
+  baseURL: "https://workclass-backend-43u2.onrender.com",
   timeout: 15000,
 });
 
