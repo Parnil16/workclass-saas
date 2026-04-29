@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+}
+
+enum TeamRole {
+  ADMIN
+  EMPLOYEE
+}
+
+enum TaskStatus {
+  PENDING
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum SubmissionStatus {
+  PENDING
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String
+  role         Role         @default(EMPLOYEE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  teams         TeamMember[]
+  tasks         TaskMember[]
+  createdTeams  Team[]         @relation("TeamCreatedBy")
+  createdTasks  Task[]         @relation("TaskCreatedBy")
+  announcements Announcement[] @relation("AnnouncementCreatedBy")
+  payments      Payment[]
+}
+
+model Team {
+  id          String @id @default(uuid())
+  name        String
+  description String?
+
+  createdById String
+
+  createdAfterPayment Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdBy User @relation("TeamCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  members       TeamMember[]
+  tasks         Task[]
+  announcements Announcement[]
+
+  @@index([createdAt])
+}
+
+model TeamMember {
+  id String @id @default(uuid())
+
+  teamId String
+  userId String
+  role   TeamRole @default(EMPLOYEE)
+  roleTitle String?
+
+  joinedAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+}
+
+model Task {
+  id String @id @default(uuid())
+
+  teamId String
+  title String
+  description String
+  deadlineAt DateTime
+
+  createdById String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdBy User @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  taskMembers TaskMember[]
+
+  @@index([teamId])
+  @@index([deadlineAt])
+}
+
+model TaskMember {
+  id String @id @default(uuid())
+
+  taskId String
+  userId String
+
+  status TaskStatus @default(PENDING)
+  submittedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  submission Submission?
+
+  @@unique([taskId, userId])
+  @@index([userId, status])
+}
+
+model Submission {
+  id String @id @default(uuid())
+
+  taskMemberId String @unique
+
+  status SubmissionStatus @default(PENDING)
+  feedback String?
+  contentText String?
+  fileUrl String?
+
+  submittedAt DateTime @default(now())
+
+  taskMember TaskMember @relation(fields: [taskMemberId], references: [id], onDelete: Cascade)
+}
+
+model Announcement {
+  id String @id @default(uuid())
+
+  teamId String
+  authorId String
+
+  content String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict, name: "AnnouncementCreatedBy")
+
+  @@index([teamId, createdAt])
+}
+
+model Payment {
+  id String @id @default(uuid())
+  userId String
+  orderId String @unique
+  paymentId String? @unique
+  amount Int
+  status PaymentStatus @default(PENDING)
+  teamName String
+  teamDescription String?
+  
+  expiresAt DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
